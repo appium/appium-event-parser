@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import {glob, lstat, readFile} from 'node:fs/promises';
+import {glob, readFile, stat} from 'node:fs/promises';
 import path from 'node:path';
 import {inspect, parseArgs} from 'node:util';
 
@@ -27,10 +27,12 @@ async function readJson(file: string): Promise<EventData> {
 
 async function run({input, lines, timeline: showTimeline, stats: showStats}: CliOptions): Promise<void> {
   const data: EventData[] = [];
-  if ((await lstat(input)).isDirectory()) {
+  if ((await stat(input)).isDirectory()) {
     const files: string[] = [];
     for await (const file of glob(JSON_GLOBS, {cwd: input})) {
-      files.push(file);
+      if ((await stat(path.resolve(input, file))).isFile()) {
+        files.push(file);
+      }
     }
     // asyncmap keeps the input order
     data.push(

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {execFile} from 'node:child_process';
-import {mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
+import {mkdir, mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {describe, it} from 'node:test';
@@ -96,6 +96,19 @@ describe('cli', function () {
       );
       const {stdout} = await run(process.execPath, [CLI, '-s', '-i', dir]);
       assert.match(stdout, /simStartLength: 3/);
+    } finally {
+      await rm(dir, {recursive: true, force: true});
+    }
+  });
+
+  it('should ignore subdirectories ending in .json when scanning a directory', async function () {
+    const dir = await mkdtemp(path.join(tmpdir(), 'event-parser-'));
+    try {
+      const events = JSON.parse(await readFile(FIXTURE, 'utf8'));
+      await mkdir(path.join(dir, 'nested.json'));
+      await writeFile(path.join(dir, 'visible.json'), JSON.stringify(events));
+      const {stdout} = await run(process.execPath, [CLI, '-s', '-i', dir]);
+      assert.match(stdout, /simStartLength: 2/);
     } finally {
       await rm(dir, {recursive: true, force: true});
     }
