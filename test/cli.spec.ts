@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {execFile} from 'node:child_process';
-import {mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
+import {mkdir, mkdtemp, readFile, rm, symlink, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {describe, it} from 'node:test';
@@ -96,6 +96,48 @@ describe('cli', function () {
       );
       const {stdout} = await run(process.execPath, [CLI, '-s', '-i', dir]);
       assert.match(stdout, /simStartLength: 3/);
+    } finally {
+      await rm(dir, {recursive: true, force: true});
+    }
+  });
+
+  it('should ignore subdirectories ending in .json when scanning a directory', async function () {
+    const dir = await mkdtemp(path.join(tmpdir(), 'event-parser-'));
+    try {
+      const events = JSON.parse(await readFile(FIXTURE, 'utf8'));
+      await mkdir(path.join(dir, 'nested.json'));
+      await writeFile(path.join(dir, 'visible.json'), JSON.stringify(events));
+      const {stdout} = await run(process.execPath, [CLI, '-s', '-i', dir]);
+      assert.match(stdout, /simStartLength: 2/);
+    } finally {
+      await rm(dir, {recursive: true, force: true});
+    }
+  });
+
+  it('should accept a symlinked directory as input', async function () {
+    const root = await mkdtemp(path.join(tmpdir(), 'event-parser-'));
+    const target = path.join(root, 'target');
+    const link = path.join(root, 'link');
+    try {
+      const events = JSON.parse(await readFile(FIXTURE, 'utf8'));
+      await mkdir(target);
+      await writeFile(path.join(target, 'visible.json'), JSON.stringify(events));
+      await symlink(target, link, process.platform === 'win32' ? 'junction' : 'dir');
+      const {stdout} = await run(process.execPath, [CLI, '-s', '-i', link]);
+      assert.match(stdout, /simStartLength: 2/);
+    } finally {
+      await rm(root, {recursive: true, force: true});
+    }
+  });
+
+  it('should warn on stderr when a non-empty JSON file yields no events', async function () {
+    const dir = await mkdtemp(path.join(tmpdir(), 'event-parser-'));
+    const badFile = path.join(dir, 'wrapped.json');
+    try {
+      await writeFile(badFile, JSON.stringify({value: {simStarted: [1000]}}));
+      const {stdout, stderr} = await run(process.execPath, [CLI, '-t', '-i', badFile]);
+      assert.equal(stdout, '');
+      assert.match(stderr, /Warning: no events found in .*wrapped\.json/);
     } finally {
       await rm(dir, {recursive: true, force: true});
     }

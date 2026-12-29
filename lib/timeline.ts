@@ -10,9 +10,15 @@ export class Timeline {
   /** Flattens raw event data into a normalized timeline. */
   static fromData<T extends Timeline>(this: new (events: EventTuple[]) => T, data: EventData): T {
     const absEvents: EventTuple[] = [];
-    for (const eventType of Object.keys(data).filter((k) => k !== 'commands' && data[k].iterate !== false)) {
-      for (const eventTime of data[eventType]) {
-        absEvents.push([eventType, eventTime]);
+    for (const eventType of Object.keys(data)) {
+      const value = data[eventType];
+      if (eventType === 'commands' || !Array.isArray(value)) {
+        continue;
+      }
+      for (const eventTime of value) {
+        if (typeof eventTime === 'number' && Number.isFinite(eventTime)) {
+          absEvents.push([eventType, eventTime]);
+        }
       }
     }
 

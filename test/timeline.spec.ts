@@ -19,6 +19,34 @@ describe('Timeline.fromData', function () {
   it('should skip commands and entries marked with iterate=false', function () {
     assert.deepEqual(Timeline.fromData({a: [1], commands: [5], custom: {iterate: false}}).events, [['a', 0]]);
   });
+
+  it('should ignore null, primitive, and non-array metadata entries', function () {
+    assert.deepEqual(
+      Timeline.fromData({
+        a: [100, 250],
+        nullField: null,
+        strField: 'iOS',
+        numField: 42,
+        objField: {foo: 'bar'},
+      }).events,
+      [
+        ['a', 0],
+        ['a', 150],
+      ],
+    );
+  });
+
+  it('should filter out non-number and non-finite elements inside event arrays', function () {
+    assert.deepEqual(
+      Timeline.fromData({
+        a: [100, '200', NaN, Infinity, -Infinity, null, 350],
+      }).events,
+      [
+        ['a', 0],
+        ['a', 250],
+      ],
+    );
+  });
 });
 
 describe('Timeline#render', function () {
