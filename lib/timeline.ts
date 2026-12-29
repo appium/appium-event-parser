@@ -12,7 +12,7 @@ export class Timeline {
     const absEvents: EventTuple[] = [];
     for (const eventType of Object.keys(data)) {
       const value = data[eventType];
-      if (eventType === 'commands' || !Array.isArray(value) || (value as {iterate?: boolean}).iterate === false) {
+      if (eventType === 'commands' || !Array.isArray(value)) {
         continue;
       }
       for (const eventTime of value) {

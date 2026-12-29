@@ -35,6 +35,18 @@ describe('Timeline.fromData', function () {
       ],
     );
   });
+
+  it('should filter out non-number and non-finite elements inside event arrays', function () {
+    assert.deepEqual(
+      Timeline.fromData({
+        a: [100, '200', NaN, Infinity, -Infinity, null, 350],
+      }).events,
+      [
+        ['a', 0],
+        ['a', 250],
+      ],
+    );
+  });
 });
 
 describe('Timeline#render', function () {
